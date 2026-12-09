@@ -413,7 +413,7 @@ network code is unchanged.
 | net_link.c | one link per pair of machines: the reliable ordered channel and the unreliable one, acks, RTO, keepalive (no sockets, no clock of its own: tools/test_net.c drives it) |
 | net_wire.c | the datagram format and its checked decoders (pure) |
 | net_discovery.c | the session cache EnumSessions reads and its sources (`NdSource`: a query and a datagram handler; "lan" and "direct" today, an announce server later, without touching the DirectPlay layer) |
-| net_sock.c | the only file that knows the socket API: POSIX sockets (macOS, Linux), Winsock (Windows, ws2_32), a no network branch for ROADKILL_XBOX (DirectPlayEnumerateA then lists no provider, as before) until an XNet backend replaces it |
+| net_sock.c | the only file that knows the socket API: POSIX sockets (macOS, Linux), Winsock (Windows, ws2_32), not built for the Xbox: port/xbox/xbox_net.c is the same API on XNet (UDP with security bypassed for PCs; sends go out from the receiving thread, since XNet loses a sendto made while another thread waits in select) |
 | net_announce.c | the announce server's side in the game: a session source (LIST, page by page), the host's REGISTER / WITHDRAW, JOIN, INTRO to the session layer; its name looked up on a thread of its own |
 | net_anwire.c | the announce server's datagrams (server/announce/announce_proto.h, shared): encoders and checked decoders (pure, tested in tools/test_net.c) |
 | net_log.c | `TM2_NET_LOG=1` |
@@ -596,7 +596,14 @@ the game's traffic stays peer to peer. On the game's side (src/host/net/net_anno
 - Password protected sessions are listed (DPSESSION_PASSWORDREQUIRED set) and Open checks the
   password; whether DirectX 5 hid them from EnumSessions without a matching password is still
   open (section 5, risks).
-- The Xbox (XNet) socket backend.
+- An Xbox hosting with desktop joiners over the internet: reported with trouble (players froze
+  in the lobby; no logs then). Every build now logs to roadkill.log with its version, and the
+  session check includes the game code's revision (NW_SIM_REV), so mismatched builds no longer
+  play together.
+- A barrier releases on acks == the player count (mt_net.c, the original): a player who leaves
+  while one waits may leave a stale ack behind. Not seen in tools/netplay runs.
+- Two joiners that cannot reach each other (different NATs that do not punch) each play without
+  the other's car: there is no relay (tools/netplay SPLIT=1 shows it).
 
 ### Game side findings while building it
 
