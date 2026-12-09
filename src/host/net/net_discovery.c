@@ -237,8 +237,19 @@ static int udp_datagram(void* ctx, const NdIo* io, const NetAddr* from, const Nw
     }
     if (memcmp(si.d.app, io->app, 16) != 0) return 1;
     if (si.compat != io->compat) {
-        net_log("discovery: \"%s\" at %s plays with other gameplay settings (%08x, ours %08x): not listed", si.d.name,
-                net_addr_str(from, a, sizeof a), si.compat, io->compat);
+        /* said once per host even without the network log: a session nobody can see is a puzzle */
+        static NetAddr told[8];
+        static int ntold;
+        int seen = 0;
+        for (int i = 0; i < ntold; i++) seen |= net_addr_eq(&told[i], from);
+        if (!seen) {
+            if (ntold < 8) told[ntold++] = *from;
+            fprintf(stderr, "roadkill net: \"%s\" at %s is not listed: %s (theirs %08x, ours %08x)\n", si.d.name,
+                    net_addr_str(from, a, sizeof a),
+                    (si.compat >> 16) != (io->compat >> 16) ? "another version of Roadkill, update both"
+                                                              : "other [gameplay] settings",
+                    si.compat, io->compat);
+        }
         return 1;
     }
     int direct = direct_src.resolved > 0 && net_addr_eq(from, &direct_src.addr);

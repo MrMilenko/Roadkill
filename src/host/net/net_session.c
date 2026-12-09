@@ -868,11 +868,17 @@ uint32_t ns_compat(void)
     static uint32_t c = 0xffffffffu;
     if (c == 0xffffffffu)
         c = (settings_bool("gameplay.fix_crashes", 0) ? 1u : 0u) | (settings_bool("gameplay.net_drop_stale", 0) ? 2u : 0u)
-            | (qol_play_dark_tooth() ? 4u : 0u);   /* car 14 on the wheel, car sized */
+            | (qol_play_dark_tooth() ? 4u : 0u)    /* car 14 on the wheel, car sized */
+            | (uint32_t)NW_SIM_REV << 16;          /* the same game code (net_wire.h) */
     return c;
 }
 
-uint32_t ns_build(void) { return 0x524b0000u | (uint32_t)NW_VERSION << 8 | (ns_compat() & 0xffu); }
+/* "R", the protocol, the game code, the gameplay bits: 0x52vvssgg (before NW_SIM_REV: 0x524b..) */
+uint32_t ns_build(void)
+{
+    uint32_t c = ns_compat();
+    return 0x52000000u | (uint32_t)(NW_VERSION & 0xff) << 16 | (c >> 16 & 0xffu) << 8 | (c & 0xffu);
+}
 
 int ns_start(void)
 {

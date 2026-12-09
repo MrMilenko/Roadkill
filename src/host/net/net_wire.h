@@ -25,6 +25,11 @@
 
 #define NW_MAGIC       0x504e4b52u   /* "RKNP" */
 #define NW_VERSION     2             /* 2: PUNCH, local addresses in JOIN_REQ / NM_PEER */
+/* The game's own code: bumped whenever a change makes one build play differently from another
+ * (the Xbox's float math, a ported function that computes differently). Part of ns_compat and
+ * ns_build, so builds that differ never see each other's sessions. 1: the Xbox's floats in SSE as
+ * on the desktop (port/xbox/Makefile); before it the Xbox computed with x87 extended precision. */
+#define NW_SIM_REV     1
 #define NW_HDR         24
 #define NW_MAX_PACKET  1200          /* no IP fragmentation on any common path */
 #define NW_MAX_GAME    0x400         /* the game's receive buffer (src/match/mt_net.c) */
