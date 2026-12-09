@@ -978,6 +978,7 @@ uint32_t ns_compat(void)
     if (c == 0xffffffffu)
         c = (settings_bool("gameplay.fix_crashes", 0) ? 1u : 0u) | (settings_bool("gameplay.net_drop_stale", 0) ? 2u : 0u)
             | (qol_play_dark_tooth() ? 4u : 0u)    /* car 14 on the wheel, car sized */
+            | (qol_net_host_cars() ? 8u : 0u)      /* only the host answers car asks */
             | (uint32_t)NW_SIM_REV << 16;          /* the same game code (net_wire.h) */
     return c;
 }

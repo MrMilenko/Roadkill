@@ -6,6 +6,7 @@
  *   controller.c   [input] controller          volume.c      [audio] *_volume
  *   hidden_cars.c  [gameplay] unlock_hidden_cars, play_dark_tooth
  *   hidden_arenas.c [gameplay] hidden_arenas
+ *   net_cars.c     [gameplay] net_host_cars
  */
 #ifndef TM2_HOST_QOL_QOL_H
 #define TM2_HOST_QOL_QOL_H
@@ -29,6 +30,10 @@ int qol_play_dark_tooth(void);
  * Suicide Swamp, Cyburbia and the TM1 rooftop as if their debug codes had been typed
  * (src/rt/qol_arenas.c) */
 int qol_hidden_arenas(void);
+/* [gameplay] net_host_cars (default 0): in network play only the host answers a car ask
+ * (src/match/mt2_net.c kind 4; the original's every machine answers); part of the network
+ * compatibility word */
+int qol_net_host_cars(void);
 
 /* [input] controller (default 1) and a game controller connected: the game's saved
  * InputJoystickStatus reads as on (host/win32_reg.c) */

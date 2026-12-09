@@ -56,6 +56,9 @@ typedef struct {
      * free slot is found (compared with 2; 0x004637c4 also returns it). The port uses this value
      * there; the engine should pass 0 (any value but 2 behaves the same for kind 4). */
     int32_t stale;
+    /* [gameplay] net_host_cars (port, not the original; 0 = as the original): kind 4 (a car
+     * ask) is answered by the host only, as the broken host test there meant (docs/QOL.md) */
+    int32_t host_cars;
     uint8_t* (*resolve)(void* user, uint32_t handle);
     Mt2NetFn net_0c;            /* 0x004aaa5c (net 0x0050f9a8): we host */
     Mt2NetFn net_60;            /* 0x004aaa60 (net) */

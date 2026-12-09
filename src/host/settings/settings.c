@@ -78,6 +78,7 @@ static const Key keys[] = {
     {"gameplay.play_dark_tooth", "TM2_PLAY_DARK_TOOTH", ENV_VALUE, "0", "1: Dark Tooth on his own car select slot after Minion, shrunk to a car's size; where he has no art or ending of his own he uses Sweet Tooth's (docs/QOL.md). Network machines must agree. 0: as the original, Dark Tooth is only the boss"},
     {"gameplay.hidden_arenas", "TM2_HIDDEN_ARENAS", ENV_VALUE, "0", "1: the network host screen's arena arrows also reach the hidden arenas (Florida : Suicide Swamp,\n; Los Angeles : Cyburbia, the Twisted Metal 1 rooftop) without the debug codes (0: as the original, DASBAK and\n; JMSWAMP / TMBURBS / TMROOF typed in a network session)"},
     {"gameplay.net_drop_stale", "TM2_NET_DROP_STALE", ENV_VALUE, "0", "1: network play drops another car's state packet that arrives after a newer one (0: as DirectPlay, late packets snap the car back)"},
+    {"gameplay.net_host_cars", "TM2_NET_HOST_CARS", ENV_VALUE, "0", "1: network play's car picks are answered by the host alone, so two players who pick one car at once cannot\n; both get it (0: as the original, every machine answers). Network machines must agree"},
 
     {"debug.log_file", "TM2_LOG_FILE", ENV_VALUE, "1", "0: no roadkill.log in this folder (everything on stderr only)"},
     {"debug.keep_active", "TM2_KEEP_ACTIVE", ENV_PRESENT, "0", "1: the game never sees the window deactivate (the original pauses)"},

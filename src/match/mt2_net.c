@@ -76,6 +76,11 @@ void mt2_net_game_msg(const Mt2Net* n, uint32_t from) {
     }
     case 4: {
         int32_t state;
+        /* ORIGINAL BUG: the "are we the host" test here is a function address (always true, see
+         * the header), so every machine answers a car ask, from its own table. Two players who
+         * ask for one car within a round trip each grant it to the other (neither has marked it
+         * yet) and both leave the car select with it. net_host_cars: only the host answers. */
+        if (n->host_cars && !n->net_0c(n->user, NET, 0, 0, 0)) return;
         k = (int32_t)n->find_114(n->user, *n->session, from, 0, 0);
         if (n->joined[(int32_t)u] == 0) {
             c = find_rec(n, 0x114, (uint32_t)k);

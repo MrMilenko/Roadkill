@@ -6,6 +6,7 @@
 #include "rt_env.h"
 #include "match/mt2_net.h"
 #include "host/net/net_log.h"
+#include "host/qol/qol.h"
 
 /* A call whose arguments may be host pointers (uintptr_t interfaces). A host pointer into the
  * game address space becomes its game address. A host pointer to the port's own locals (its
@@ -121,6 +122,7 @@ static const Mt2Net* env(void)
         e.server = (int32_t*)rt_ptr(0x004e7ae0u);
         /* ORIGINAL BUG: the uninitialized stack local (no free slot); 0 as the header says */
         e.stale = 0;
+        e.host_cars = qol_net_host_cars();
         e.resolve = n_resolve;
         e.net_0c = cb_net_0c;
         e.net_60 = cb_net_60;

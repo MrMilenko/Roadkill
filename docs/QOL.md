@@ -50,6 +50,7 @@ through `src/host/settings/settings.h` (`settings_int` / `settings_str` / `setti
 | `[gameplay] unlock_hidden_cars` | 0 | `TM2_UNLOCK_HIDDEN_CARS` | see 6 below |
 | `[gameplay] play_dark_tooth` | 0 | `TM2_PLAY_DARK_TOOTH` | see 7 below |
 | `[gameplay] hidden_arenas` | 0 | `TM2_HIDDEN_ARENAS` | see 8 below |
+| `[gameplay] net_host_cars` | 0 | `TM2_NET_HOST_CARS` | see 9 below |
 | `[debug] ...` | | `TM2_KEYS`, `TM2_SHOT_EVERY`, `TM2_KEEP_ACTIVE`, `TM2_CD_LOG`, ... | written commented out; `src/host/settings/settings.c` lists them all |
 
 ## Status
@@ -64,6 +65,7 @@ through `src/host/settings/settings.h` (`settings_int` / `settings_str` / `setti
 | 6. Sweet Tooth and Minion without the cheat codes (`[gameplay] unlock_hidden_cars`, default off) | done |
 | 7. Dark Tooth as the player's car (`[gameplay] play_dark_tooth`, default off) | done: his own slot on the car select, one player and network games |
 | 8. The hidden arenas without the debug codes (`[gameplay] hidden_arenas`, default off) | done: network games (the original offers them nowhere else) |
+| 9. Car picks answered by the host only in network play (`[gameplay] net_host_cars`, default off) | done |
 | Widescreen, higher internal resolution | the renderer's work; keys defined here |
 | The setup dialogs drawn in game | the dialogs' work |
 
@@ -255,3 +257,31 @@ Seen: with the codes typed (switch off) and with the switch on, the host screen 
 -> Suicide Swamp -> Cyburbia -> Roof Tops -> Los Angeles; two machine endurance games in Suicide
 Swamp (codes typed), Cyburbia and Roof Tops (switch on the host only), both cars driving. Not
 tried: challenge / tournament game types there, a whole match to its end.
+
+### 9. Car picks answered by the host only in network play
+
+What the original does: on the network car select each pick asks for the car (net_join
+0x004637c4: kind 4 "ask for car" sent to all, asked again every 300 ms) and leaves the screen
+with the first answer that reaches it: kind 6 "granted" (or a kind 8 "car taken by" naming the
+asker), or kind 7 "already taken". Every machine answers that ask from its own table
+(0x0046441c kind 4, src/match/mt2_net.c): the handler's "are we the host" test compares a
+function address (0x004aaa5c + 0x0050f9a8, always true; the header's DECOMPILER TRAP), not the
+call it meant. An asker does not mark its own car until an answer comes, so when two players ask
+for one car within a round trip each of them grants it to the other, both leave the car select
+with that car, and the host's later refusal reaches them too late. All machines then show both
+players with the same car; in the match one of them has no car of its own (cars find their
+object by car type) and looks out of another car. On a LAN round trips are a few milliseconds
+and it hardly happens; over the internet (100 ms and more) it takes picks within a fraction of a
+second of each other.
+
+With `net_host_cars = 1` a machine that is not the host ignores kind 4, so the host alone
+answers, from the one table that settles it: the first ask to reach it gets the car, the other
+asker gets "car is already selected" and picks again. The host's own pick was already decided
+by its own table. Every machine of a session must have the same value: it is bit 3 of the
+session's compatibility word (docs/NETWORK.md), so machines with and without it do not see each
+other.
+
+Seen (tools/netplay, three instances on one Mac, 100 ms lag +-30 ms, 5 % loss, both joiners
+picking Roadkill at once): off, three runs out of three ended with both joiners on Roadkill
+(`DESYNC: car(s) 7 taken by more than one player`); on, one joiner took Roadkill, the other was
+told it was taken and took another car, the match started with three different cars.
