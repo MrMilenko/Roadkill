@@ -106,11 +106,119 @@ static struct {
 
 static int tdiff(uint32_t a, uint32_t b) { return (int32_t)(a - b); }
 
+/* ---- the network condition simulator ([debug] net_lag_ms / net_jitter_ms / net_loss) ----
+ *
+ * Loopback and a LAN have no latency or loss, so the game's barriers, car picks and the
+ * transport's resends never meet the conditions of a real internet game there. With any of the
+ * three keys set, every outgoing datagram is dropped with net_loss percent, or held for lag +- a
+ * random jitter and sent by the socket thread when due (so jittered datagrams also reorder, as on
+ * the internet). Applied on the way out only: with every machine set alike, each direction gets
+ * the lag (a round trip of twice net_lag_ms). [debug] net_block_port drops everything sent to
+ * that UDP port: two machines whose NATs do not let them reach each other while both reach the
+ * host (an incomplete mesh, which the provider does not relay). Its own lock: raw_send is reached
+ * both with S.mu held and without it (the discovery and announce sources' sends). */
+
+#define SIM_QUEUE 4096       /* datagrams held at once; beyond it they are dropped (a choked link) */
+
+typedef struct {
+    uint32_t due;
+    NetAddr to;
+    int len;
+    uint8_t pkt[NW_MAX_PACKET];
+} SimPkt;
+
+static struct {
+    pthread_mutex_t mu;
+    int init, on;
+    uint32_t lag, jitter, loss;   /* ms, ms, percent */
+    uint32_t block;               /* a UDP port nothing is sent to (0: none) */
+    uint32_t rng;
+    SimPkt* q;                    /* in send order; due times differ (jitter), so the flush scans it all */
+    int n;
+} Sim = {.mu = PTHREAD_MUTEX_INITIALIZER};
+
+static uint32_t sim_rand(void)
+{
+    /* xorshift32: no shared state with the game's own rand() */
+    uint32_t x = Sim.rng;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return Sim.rng = x;
+}
+
+static uint32_t sim_key(const char* key, int max)
+{
+    int v = settings_int(key, 0);
+    return v > 0 ? (uint32_t)(v > max ? max : v) : 0u;
+}
+
+static void sim_init(void)
+{
+    if (Sim.init) return;
+    Sim.init = 1;
+    Sim.lag = sim_key("debug.net_lag_ms", 5000);
+    Sim.jitter = sim_key("debug.net_jitter_ms", 5000);
+    Sim.loss = sim_key("debug.net_loss", 100);
+    Sim.block = sim_key("debug.net_block_port", 65535);
+    if (!Sim.lag && !Sim.jitter && !Sim.loss && !Sim.block) return;
+    Sim.q = calloc(SIM_QUEUE, sizeof *Sim.q);
+    if (!Sim.q) return;
+    net_random(&Sim.rng, sizeof Sim.rng);
+    if (!Sim.rng) Sim.rng = 0x2545f491u;
+    Sim.on = 1;
+    fprintf(stderr, "roadkill net: simulating %u ms lag, +-%u ms jitter, %u %% loss on outgoing datagrams\n", Sim.lag,
+            Sim.jitter, Sim.loss);
+    if (Sim.block) fprintf(stderr, "roadkill net: simulating: nothing is sent to UDP port %u\n", Sim.block);
+}
+
+/* 1: the simulator took the datagram (held or lost) */
+static int sim_send(const NetAddr* to, const uint8_t* pkt, int len)
+{
+    pthread_mutex_lock(&Sim.mu);
+    sim_init();
+    if (!Sim.on || len <= 0 || len > NW_MAX_PACKET) {
+        pthread_mutex_unlock(&Sim.mu);
+        return 0;
+    }
+    if ((Sim.block && to->port == Sim.block) || (Sim.loss && sim_rand() % 100u < Sim.loss)) {
+        pthread_mutex_unlock(&Sim.mu);
+        return 1;
+    }
+    int32_t d = (int32_t)Sim.lag;
+    if (Sim.jitter) d += (int32_t)(sim_rand() % (2u * Sim.jitter + 1u)) - (int32_t)Sim.jitter;
+    if (d < 0) d = 0;
+    if (Sim.n < SIM_QUEUE) {
+        SimPkt* s = &Sim.q[Sim.n++];
+        s->due = net_now_ms() + (uint32_t)d;
+        s->to = *to;
+        s->len = len;
+        memcpy(s->pkt, pkt, (size_t)len);
+    }
+    pthread_mutex_unlock(&Sim.mu);
+    return 1;
+}
+
+/* the socket thread, every turn: what is due goes out */
+static void sim_flush(uint32_t now)
+{
+    pthread_mutex_lock(&Sim.mu);
+    if (Sim.on && S.sock) {
+        int k = 0;
+        for (int i = 0; i < Sim.n; i++) {
+            if (tdiff(now, Sim.q[i].due) >= 0) net_sock_send(S.sock, &Sim.q[i].to, Sim.q[i].pkt, Sim.q[i].len);
+            else if (k++ != i) Sim.q[k - 1] = Sim.q[i];
+        }
+        Sim.n = k;
+    }
+    pthread_mutex_unlock(&Sim.mu);
+}
+
 /* ---- sending ---- */
 
 static void raw_send(const NetAddr* to, const uint8_t* pkt, int len)
 {
-    if (S.sock) net_sock_send(S.sock, to, pkt, len);
+    if (S.sock && !sim_send(to, pkt, len)) net_sock_send(S.sock, to, pkt, len);
 }
 
 static void link_out(void* user, const uint8_t* pkt, int len)
@@ -850,6 +958,7 @@ static void* thread_main(void* arg)
         pthread_mutex_unlock(&S.mu);
         NdIo io = {io_send, NULL, port, TM2_APP, ns_compat()};
         nd_tick(&io, now);
+        sim_flush(net_now_ms());
         if (n < 0) {
             struct timespec t = {0, 10 * 1000000L};
             nanosleep(&t, NULL);

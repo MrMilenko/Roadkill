@@ -95,6 +95,15 @@ static int gread(uint32_t a, void* out, uint32_t n)
     return 0;
 }
 
+/* a control message's first two words (+0x10, +0x14: the barrier, the car and its holder, ...)
+ * for the log, so a car pick or a barrier can be followed from the logs alone */
+static uint32_t word_at(const uint8_t* p, uint32_t n, uint32_t off)
+{
+    uint32_t v = 0;
+    if (n >= off + 4) memcpy(&v, p + off, 4);
+    return v;
+}
+
 static int gwrite(uint32_t a, const void* in, uint32_t n)
 {
     if (!n) return 0;
@@ -527,7 +536,9 @@ static uint32_t m_receive(const uint32_t* a, int n)
     gwrite(data, out, size);
     if (ev.kind != NS_EV_GAME) net_log("Receive: system message %s about %08x", ev.kind == NS_EV_CREATE ? "CREATEPLAYERORGROUP" :
             ev.kind == NS_EV_DESTROY ? "DESTROYPLAYERORGROUP" : ev.kind == NS_EV_HOST ? "HOST" : "SETPLAYERORGROUPDATA", ev.id);
-    else if (net_log_on() && ev.reliable) net_log("Receive: from %08x to %08x, %u bytes, type %02x kind %02x", ev.from, ev.to, ev.n, ev.data[0], ev.n > 1 ? ev.data[1] : 0);
+    else if (net_log_on() && ev.reliable)
+        net_log("Receive: from %08x to %08x, %u bytes, type %02x kind %02x (%x %x)", ev.from, ev.to, ev.n, ev.data[0],
+                ev.n > 1 ? ev.data[1] : 0, word_at(ev.data, (uint32_t)ev.n, 0x10), word_at(ev.data, (uint32_t)ev.n, 0x14));
     rt_w32(pfrom, ev.kind == NS_EV_GAME ? ev.from : 0);   /* DPID_SYSMSG */
     rt_w32(pto, ev.to);
     rt_w32(psize, size);
@@ -544,7 +555,8 @@ static uint32_t m_send(const uint32_t* a, int n)
     uint8_t buf[NW_MAX_GAME];
     gread(data, buf, size);
     if (net_log_on() && (dx_arg(a, n, 3) & 1))
-        net_log("Send: %08x to %08x, %u bytes, type %02x kind %02x", dx_arg(a, n, 1), dx_arg(a, n, 2), size, buf[0], size > 1 ? buf[1] : 0);
+        net_log("Send: %08x to %08x, %u bytes, type %02x kind %02x (%x %x)", dx_arg(a, n, 1), dx_arg(a, n, 2), size, buf[0],
+                size > 1 ? buf[1] : 0, word_at(buf, size, 0x10), word_at(buf, size, 0x14));
     return ns_send(dx_arg(a, n, 1), dx_arg(a, n, 2), dx_arg(a, n, 3), buf, (int)size);
 }
 

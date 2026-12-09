@@ -5,6 +5,7 @@
  */
 #include "rt_env.h"
 #include "match/mt2_net.h"
+#include "host/net/net_log.h"
 
 /* A call whose arguments may be host pointers (uintptr_t interfaces). A host pointer into the
  * game address space becomes its game address. A host pointer to the port's own locals (its
@@ -164,7 +165,14 @@ static uint32_t b_game_msg(const uint32_t* a, int n) { mt2_net_game_msg(env(), R
 /* 0x00464088 (msg): a game address (the pump passes the packet 0x0050f150) */
 static uint32_t b_system_msg(const uint32_t* a, int n) { mt2_net_system_msg(env(), rt_ptr(R(0))); return 0; }
 /* 0x004637c4 (player) */
-static uint32_t b_join(const uint32_t* a, int n) { return (uint32_t)mt2_net_join(env(), (int32_t)R(0)); }
+static uint32_t b_join(const uint32_t* a, int n)
+{
+    int32_t r = mt2_net_join(env(), (int32_t)R(0));
+    /* the car select's own answer (2: the car is ours, 1: taken, 0: we had it already): what the
+     * player leaves the car select with, for tools/netplay */
+    net_log("car select: car %d asked, answer %d", (int)R(0), (int)r);
+    return (uint32_t)r;
+}
 /* 0x00464dec () */
 static uint32_t b_ask_stats(const uint32_t* a, int n) { (void)a; (void)n; mt2_net_ask_stats(env()); return 0; }
 
