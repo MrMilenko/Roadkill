@@ -42,7 +42,8 @@ NETWORK PLAY
 EXTRAS
   In roadkill.ini under [gameplay]: unlock_hidden_cars (Minion, Sweet
   Tooth), play_dark_tooth (Dark Tooth), hidden_arenas (Suicide Swamp,
-  Cyburbia, Roof Tops in network games). Set to 1 to turn on.
+  Cyburbia, Roof Tops in network games), net_host_cars (network car picks
+  decided by the host: no two players with one car). Set to 1 to turn on.
 
 PROBLEMS
   roadkill.log beside default.xbe: the version, what happened, the
