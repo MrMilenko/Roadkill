@@ -1,10 +1,14 @@
 /*
  * host/version.c: Roadkill's version text (port code, not from the original game).
  *
- * ROADKILL_VERSION comes from the build (CMakeLists.txt and port/xbox/Makefile: git describe, e.g.
+ * ROADKILL_VERSION comes from the build (cmake/version.cmake and port/xbox/Makefile: git describe, e.g.
  * "v0.2.2" or "v0.2.1-4-gabc1234-dirty"); a build without it says "dev".
  */
 #include "host/version.h"
+
+#ifdef ROADKILL_VERSION_H
+#include "roadkill_version.h"   /* the desktop's build writes it (cmake/version.cmake) */
+#endif
 
 #ifndef ROADKILL_VERSION
 #define ROADKILL_VERSION "dev"
