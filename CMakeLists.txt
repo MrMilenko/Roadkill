@@ -42,6 +42,14 @@ target_include_directories(indeo PUBLIC third_party/indeo)
 set_source_files_properties(third_party/indeo/indeo3.c third_party/indeo/indeo4.c third_party/indeo/ivi.c
     third_party/indeo/ivi_dsp.c PROPERTIES COMPILE_OPTIONS "-w")
 
+# the version text (src/host/version.c): git describe at configure time, "dev" without git
+execute_process(COMMAND git describe --tags --always --dirty WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE ROADKILL_VERSION OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT ROADKILL_VERSION)
+    set(ROADKILL_VERSION dev)
+endif()
+set_source_files_properties(src/host/version.c PROPERTIES COMPILE_DEFINITIONS "ROADKILL_VERSION=\"${ROADKILL_VERSION}\"")
+
 add_executable(roadkill src/app/tm2.c ${ROADKILL_GAME})
 target_include_directories(roadkill PRIVATE src src/rt third_party/dr_libs)
 # the CD music decoders (third_party/dr_libs, public domain / MIT-0) build without warnings shown

@@ -15,6 +15,9 @@
 #include "host/settings/settings.h"
 #include "host/data/data_dir.h"
 #include "host/win32_host.h"
+#ifndef ROADKILL_XBOX
+#include "host/os/os_log.h"
+#endif
 
 /* The Watcom start up runs the init routines of the XI table before WinMain: 6 byte records
  * {type, priority, routine}, from 0x004ea5fc until the first record that does not point into the
@@ -47,6 +50,9 @@ static void run_init_routines(void)
 int main(int argc, char** argv)
 {
     char def[1100];
+#ifndef ROADKILL_XBOX
+    os_log_start();   /* roadkill.log in the settings folder (the Xbox has its own) */
+#endif
     if (argc < 2 && !data_dir_found()) { data_dir_explain(); return 1; }
     w32_host_path("TM2.EXE", def, sizeof def);   /* in data_dir(), any letter case */
     const char* exe = argc > 1 ? argv[1] : def;

@@ -212,7 +212,10 @@ void __cdecl main(void)
     _controlfp(_PC_53, _MCW_PC);
     freopen("D:\\roadkill.log", "w", stderr);
     setvbuf(stderr, NULL, _IONBF, 0);   /* every line reaches the file, even when the console crashes */
-    rk_log("starting");
+    {
+        const char* roadkill_version(void);
+        rk_log("Roadkill %s (Xbox) starting", roadkill_version());
+    }
     log_memory("memory at start");
     {
         DWORD id;

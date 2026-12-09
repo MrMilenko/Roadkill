@@ -56,6 +56,9 @@ RK_OBJS := $(foreach s,$(filter $(ROADKILL)/src/% $(ROADKILL)/third_party/% $(CU
 $(RK_OBJS): CFLAGS += $(RK_FLAGS)
 $(RK_OBJS): OXDK_CFLAGS := -I$(CURDIR)/compat $(OXDK_CFLAGS)
 $(call oxdk_obj,$(ROADKILL)/src/app/tm2.c): CFLAGS += -Dmain=roadkill_main
+# the version text (src/host/version.c): git describe, as the desktop's CMakeLists.txt does
+RK_VERSION := $(or $(shell git -C $(ROADKILL) describe --tags --always --dirty 2>/dev/null),dev)
+$(call oxdk_obj,$(ROADKILL)/src/host/version.c): CFLAGS += -DROADKILL_VERSION='"$(RK_VERSION)"'
 $(call oxdk_obj,$(ROADKILL)/src/host/cd_music.c) $(call oxdk_obj,$(ROADKILL)/third_party/indeo/indeo3.c) $(call oxdk_obj,$(ROADKILL)/third_party/indeo/indeo4.c) \
 $(call oxdk_obj,$(ROADKILL)/third_party/indeo/ivi.c) $(call oxdk_obj,$(ROADKILL)/third_party/indeo/ivi_dsp.c): CFLAGS += -w
 $(foreach f,en10_viewport en10_view en10_dsound,$(call oxdk_obj,$(ROADKILL)/src/engine/$(f).c)): CFLAGS += -fno-builtin
