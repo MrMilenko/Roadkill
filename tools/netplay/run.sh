@@ -36,8 +36,7 @@ JOIN_DELAY=${JOIN_DELAY:-8}
 HOST_CARS=${HOST_CARS:-0}
 SPLIT=${SPLIT:-0}
 if [ -z "${TM2_DATA:-}" ]; then
-    # a worktree lives under <main checkout>/.claude/worktrees/<name>
-    for d in "$repo/disc/files" "$repo/../../../disc/files"; do
+    for d in "$repo/disc/files"; do
         [ -d "$d" ] && TM2_DATA=$(cd "$d" && pwd) && break
     done
 fi
