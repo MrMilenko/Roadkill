@@ -10,7 +10,7 @@
 #ifndef ROADKILL_OS_LOG_H
 #define ROADKILL_OS_LOG_H
 
-/* first thing in main: stderr into the file (and on to the terminal when it was one) */
+/* first thing in main: stderr into the file (and on to where stderr went before) */
 void os_log_start(void);
 /* the file being written, or NULL */
 const char* os_log_file(void);

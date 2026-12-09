@@ -2,9 +2,10 @@
  * os_log.c: os_log.h (port code, not from the original game).
  *
  * stderr is reopened on the file itself, unbuffered, so every line is on disk at once, a crash's
- * last ones too. When stderr was a terminal (a Mac's double click opens the binary in Terminal), a
- * thread follows the file and copies it there, so the terminal shows what it always did; on a
- * Windows build without a console there is no terminal and the file is all there is.
+ * last ones too. When stderr went somewhere before (a terminal: a Mac's double click opens the
+ * binary in Terminal; a pipe or a redirect: scripts and CI), a thread follows the file and copies
+ * it there, so it still shows what it always did; on a Windows build without a console there is
+ * nowhere else and the file is all there is.
  */
 #include "host/os/os_log.h"
 
@@ -70,8 +71,8 @@ void os_log_start(void)
     remove(prev);
     rename(path, prev);   /* the run before stays one more run */
 
-    int was_term = isatty(2);
-    int saved = was_term ? dup(2) : -1;
+    /* where stderr went before (a terminal, a pipe, a file; nothing on a windowed Windows build) */
+    int saved = dup(2);
     fflush(stderr);
     if (!freopen(path, "w", stderr)) {
         /* stderr may be gone now: put the terminal back if there was one */
