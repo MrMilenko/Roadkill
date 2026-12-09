@@ -24,6 +24,9 @@ int settings_int(const char* key, int def);
 int settings_bool(const char* key, int def);
 /* the value's text, or def when not set; the pointer stays valid for the run */
 const char* settings_str(const char* key, const char* def);
+/* 1: the key is in the environment or the file, even empty (for the few keys where empty means
+ * "none" rather than "the default": [net] announce) */
+int settings_given(const char* key);
 
 /* the per user data folder (created on first use), without a trailing separator */
 const char* settings_dir(void);

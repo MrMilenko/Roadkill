@@ -147,8 +147,13 @@ void na_init(uint32_t build)
     if (done) return;
     done = 1;
     build_sig = build;
-    const char* t = settings_str("net.announce", "roadkill.horrible.dev:27400");
-    if (!t || !*t) return;
+    /* "announce =" (empty) means no server, as the setting's help says: settings_str alone takes
+     * an empty value for "not set" and would give the public server */
+    const char* t = settings_str("net.announce", settings_given("net.announce") ? "" : "roadkill.horrible.dev:27400");
+    if (!t || !*t) {
+        net_log("announce: no server ([net] announce is empty)");
+        return;
+    }
     snprintf(target, sizeof target, "%s", t);
     pthread_t th;
     if (pthread_create(&th, NULL, resolver, NULL) == 0) pthread_detach(th);

@@ -281,6 +281,15 @@ const char* settings_str(const char* key, const char* def)
     return v && *v ? v : def;
 }
 
+int settings_given(const char* key)
+{
+    init();
+    const Key* k = key_find(key);
+    const char* name = k ? k->env : NULL;
+    if (name && getenv(name)) return 1;
+    return file_value(key) != NULL;
+}
+
 static int parse_int(const char* s, int* out)
 {
     if (!strcasecmp(s, "on") || !strcasecmp(s, "yes") || !strcasecmp(s, "true")) { *out = 1; return 1; }
