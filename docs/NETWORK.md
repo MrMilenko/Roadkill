@@ -197,7 +197,7 @@ The original leaves the other bytes as stack garbage; the ports send zeros. Hand
 | 0 | client -> host (all) | +0x10 barrier | "I reached barrier n" (host marks ack[n][sender slot]) |
 | 1 | host -> all | +0x10 barrier | "everybody reached barrier n" (sent 3 times) |
 | 2 / 3 | all / one | text +0x20 | chat (public / private) |
-| 4 | client -> all | +0x10 car | ask for car |
+| 4 | client -> all | +0x10 car | ask for car: every machine answers it (the host test there is broken, docs/QOL.md 9) |
 | 5 | | +0x10 car, +0x14 DPID | release car |
 | 6 | host -> asker | +0x10 car | granted |
 | 7 | host -> asker | +0x10 car, +0x14 holder | already taken |
@@ -458,7 +458,7 @@ in flight arrive (up to 300 ms), then sends BYE three times. SetPlayerData alway
 reliable.
 
 `compat` is the gameplay settings every machine of a session must share, a bit each (bit 0
-`[gameplay] fix_crashes`, bit 1 `[gameplay] net_drop_stale`, bit 2 `[gameplay] play_dark_tooth`): sessions that differ are not
+`[gameplay] fix_crashes`, bit 1 `[gameplay] net_drop_stale`, bit 2 `[gameplay] play_dark_tooth`, bit 3 `[gameplay] net_host_cars`): sessions that differ are not
 listed, and a join is refused. The announce server lists by `build` = `0x524b0000 | protocol
 version << 8 | compat` (`ns_build`), so other protocol versions and settings never see each
 other there either.
@@ -499,6 +499,8 @@ but a hostile peer can still disturb the game, as with DirectPlay.
 | `[net] public` | 1 | `TM2_NET_PUBLIC` | 1: a session this machine hosts is announced there (a password still applies); 0: not |
 | `[gameplay] net_drop_stale` | 0 | `TM2_NET_DROP_STALE` | 1: a car state packet (type 0x22) older than the last one from that player is dropped; 0: delivered, as DirectPlay did |
 | `[debug] net_log` | 0 | `TM2_NET_LOG` | the provider's log: sessions, peers, players, system messages, guaranteed sends, link statistics every 5 s |
+| `[debug] net_lag_ms`, `net_jitter_ms`, `net_loss` | 0 | `TM2_NET_LAG_MS`, `TM2_NET_JITTER_MS`, `TM2_NET_LOSS` | a simulated internet: every outgoing datagram is dropped with `net_loss` percent or held for `net_lag_ms` +- a random `net_jitter_ms` (so they also reorder), sent by the socket thread when due (net_session.c); set every machine alike, a round trip is then twice the lag |
+| `[debug] net_block_port` | 0 | `TM2_NET_BLOCK_PORT` | nothing is sent to that UDP port: two members that cannot reach each other while both reach the host (an incomplete mesh) |
 
 27420 is Roadkill's own default (not DirectPlay's 47624: the protocol is not DirectPlay's).
 
@@ -563,6 +565,15 @@ the game's traffic stays peer to peer. On the game's side (src/host/net/net_anno
   in a match (the host drops it after 10 s, its car leaves, the host plays on), the host killed
   in the lobby (the joiner becomes the host), `[net] join = localhost:27500` with `[net] lan = 0`,
   and 3000 junk / forged datagrams at a hosting instance (all refused, the game unaffected).
+- tools/netplay (README there): a host and two joiners on one machine, scripted from the title
+  to the match under the simulated internet above (100 ms +- 30 ms, 5 % loss by default), the
+  three logs merged by time and checked for the car each player left the car select with and for
+  barriers still waiting. Seen: menus, lobby, car select barrier 0x13, car wait 0x10 and the
+  round start barriers all released (each a few round trips late); two joiners who pick the same
+  car at once both got it with the original logic (docs/QOL.md 9), not with `net_host_cars`.
+  `SPLIT=1` (the joiners cannot reach each other): they time each other out in the lobby
+  (DPSYS_DESTROYPLAYERORGROUP), the host keeps all three; the match starts and no barrier hangs
+  (only the host counts acks), but each joiner plays without the other's car.
 - The MinGW cross build compiles (ws2_32); not run on Windows yet.
 - Milestone 2, against the live server, with `[net] lan = 0` so only the server could find the
   session: two instances on one Mac (one public IP): the host registered (public
@@ -579,8 +590,8 @@ the game's traffic stays peer to peer. On the game's side (src/host/net/net_anno
   one-router case was tried (every instance here shares one public IP). Symmetric NATs (a new
   mapping per destination) will not punch; there is no relay for a pair that cannot connect.
   IPv4 only.
-- Real networks with loss and latency, and a Windows build in play: untested (the transport's
-  loss handling is only tested in tools/test_net.c).
+- Real networks with loss and latency, and a Windows build in play: untested (loss, lag and
+  jitter are simulated by tools/netplay; an Xbox host with a desktop joiner is not tried).
 - A whole match to its end and a next round: the round end stats exchange is not seen yet.
 - Password protected sessions are listed (DPSESSION_PASSWORDREQUIRED set) and Open checks the
   password; whether DirectX 5 hid them from EnumSessions without a matching password is still
