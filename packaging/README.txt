@@ -98,6 +98,14 @@ join you, forward UDP 27420 to your computer. Your names can be set in
 roadkill.ini too: [player] name / alias, [net] session_name.
 No computer opponents in network games (as in the original).
 
+PROBLEMS
+--------
+Roadkill writes what it does to roadkill.log in the settings folder above
+(the run before is roadkill.prev.log). If something goes wrong, especially
+in a network game, quit and send that file with your report: every player's
+log helps, the host's most. The first line says which version you run;
+everyone in a network game needs the same one.
+
 LICENSE
 -------
 Roadkill is GPL-3.0-or-later (LICENSE.txt). It includes SDL 2 (zlib

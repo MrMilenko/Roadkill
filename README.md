@@ -78,6 +78,10 @@ the Windows registry) go to `registry.txt` next to it. Environment variables ove
 
 `docs/QOL.md` describes every switch.
 
+Each run writes its log to `roadkill.log` in the same folder (the run before stays as
+`roadkill.prev.log`; `[debug] log_file = 0` turns it off). Its first line is the version; with a
+bug report, especially from a network game, that file is what helps.
+
 ## Build
 
 With CMake and SDL2 (macOS `brew install cmake sdl2`; Debian / Ubuntu `apt install cmake
